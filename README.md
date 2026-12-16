@@ -1,0 +1,87 @@
+# Guitar song sheets
+
+Each song is a plain text file in `songs/`. One command turns them into PDFs in `pdf/`,
+one page per song, laid out in two columns, with the font as large as the page allows.
+
+## Build the PDFs
+
+```powershell
+uv run songbook.py
+```
+
+Only songs that changed are rebuilt. `pdf/_Songbook.pdf` holds all songs in one file.
+
+While you are writing, let it rebuild every time you save:
+
+```powershell
+uv run songbook.py --watch
+```
+
+## Writing a song
+
+Copy `songs/_Template.md`, rename it, and edit. Its PDF shows what each piece looks like.
+
+| You type | You get |
+| --- | --- |
+| `# Back to Black` | the title |
+| `*Amy Winehouse*` on the next line | the artist |
+| `Key: Gm · Capo: 3` under that | a small info line (optional) |
+| `## Verse 1` | a section name |
+| `Gm  Cm  Eb  D` or `Am \| C \| G (2x)` | a chord line: any line that holds only chords |
+| any other line | a lyric line |
+| an empty line | a new stanza |
+| `Bm(VII)` | the fret position, small and raised: the Bm shape at the 7th fret |
+| `The [Am]chord sits [C]here` | chords above the words |
+| `*picking, let ring*` | a playing note, grey and italic |
+| `---` | start the next column here |
+
+Tabs go between two lines of three backticks. Write ` ```tab wide ` on the first line
+to let a long tab run across the full page width.
+
+Chord diagrams go in a block that starts with ` ```chords `, one chord per line,
+strings from low E to high E, `x` for a muted string. The diagrams run across the full
+page width with the columns starting below them; write ` ```chords narrow ` to keep them
+inside one column:
+
+    Am: x02210
+    D: 10-12-12-11-10-10
+
+If a lyric line is mistaken for a chord line, start it with `\`.
+
+## Settings for one song
+
+Optional, at the very top of the file:
+
+    ---
+    columns: 1
+    size: 11
+    ---
+
+`version: 1.0.0` is printed small under the artist, next to "Sheet by" and your name.
+`date: 2026-12-16` is printed after it. Raise the version and set the date by hand when you change a song: the first number for a new key or arrangement,
+the second for added sections or chords, the third for small fixes. The name comes from
+`AUTHOR` at the top of `songbook.py`; `author:` in a song overrides it.
+
+`lyrics: 90` prints the lyric lines at 90 % of the sheet's size, leaving chords and section
+names as they are. Use it when many lines wrap by just a word.
+
+`columns` is 1 to 4 (default 2). `size` fixes the font size in points instead of fitting
+it to the page; `min` and `max` change the range the fitting may use (default 7.5 to 13).
+
+A song that is too long for one page even at the smallest size is reported when you build.
+
+## Files
+
+- `songs/` the songs. Files starting with `_` are built but left out of the songbook.
+- `pdf/` the results.
+- `theme.css` colours, fonts and spacing.
+- `songbook.py` the builder. Page size and margins are at the top.
+- `docx2md.py` converts a song downloaded from Google Docs as `.docx`:
+  `uv run docx2md.py "My Song.docx"`. It never overwrites an existing song.
+- `chordsheet2md.py` converts a sheet from a tab website, where the chords are printed above
+  every lyric line. Repeating chord lines are written once per section and again only where
+  the chords change. Copy the sheet, then run
+  `uv run chordsheet2md.py --clipboard --title "My Song" --artist "Someone"`,
+  or save it as a text file and give that file's name instead of `--clipboard`.
+- `originals/` the Word files and pasted sheets the songs were converted from.
+- `build/` working files, safe to delete.
