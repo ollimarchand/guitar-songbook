@@ -31,6 +31,7 @@ Copy `songs/_Template.md`, rename it, and edit. Its PDF shows what each piece lo
 | any other line | a lyric line |
 | an empty line | a new stanza |
 | `Bm(VII)` | the fret position, small and raised: the Bm shape at the 7th fret |
+| `B->E` | B→E with a tight arrow: two chords played quickly one after the other |
 | `The [Am]chord sits [C]here` | chords above the words |
 | `*picking, let ring*` | a playing note, grey and italic |
 | `---` | start the next column here |

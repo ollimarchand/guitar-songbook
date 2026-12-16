@@ -13,23 +13,18 @@ Gmaj7: 3x443x
 F#7: 242322
 Bm(II): x24432
 C13: x32335
-Bm(VII): 799777
+Bm(VII): 797777
 B: xx444x
 E: xx666x
-Bm7: 797777
 E9: x7677x
 ```
 
-## Section A
-|| - - D/A D9 | Gmaj7 F#7 | Bm(II) D/A D9 | Gmaj7 C13 | Bm(VII) B->E - || 
-
-#Section B
-|| Gmaj7 F#7 | Bm7 E9 ||
-
 # Intro (A)
+|| - - D/A D9 | Gmaj7 F#7 | Bm(II) D/A D9 | Gmaj7 C13 | Bm(VII) B->E - || 
 *no lyrics*
 
 ## Verse 1 (B)
+|| Gmaj7 F#7 | Bm7 E9 ||
 I guess you wonder where I've been
 I searched to find a love within
 I came back to let you know

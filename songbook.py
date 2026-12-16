@@ -57,6 +57,12 @@ def is_chord(token: str) -> bool:
     return bool(CHORD_RE.fullmatch(token) or NO_CHORD_RE.fullmatch(token))
 
 
+def is_split(token: str) -> bool:
+    """Chords joined by underscores, e.g. B_E: the same as B->E, played quickly one after the other."""
+    parts = token.split("_")
+    return len(parts) > 1 and all(CHORD_RE.fullmatch(part) for part in parts)
+
+
 def is_chord_line(line: str) -> bool:
     """True for a line made only of chords, bar lines and repeat marks.
 
@@ -64,7 +70,8 @@ def is_chord_line(line: str) -> bool:
     """
     def only_chords(s: str) -> bool:
         tokens = [t for t in TOKEN_RE.findall(s) if not re.fullmatch(f"[{SEPARATORS}]+", t)]
-        return any(is_chord(t) for t in tokens) and all(is_chord(t) or FILLER_RE.fullmatch(t) for t in tokens)
+        chord = lambda t: is_chord(t) or is_split(t)
+        return any(chord(t) for t in tokens) and all(chord(t) or FILLER_RE.fullmatch(t) for t in tokens)
 
     return only_chords(line) or only_chords(re.sub(r"\([^()]*\)", " ", line))
 
@@ -214,6 +221,9 @@ def chord_html(chord: str, position: str = "") -> str:
     return f"<b>{esc(chord)}{f'<sup>{position}</sup>' if position else ''}</b>"
 
 
+ARROW = '<span class="to">→</span>'       # B->E or B_E: straight on to the next chord
+
+
 def chord_line_html(line: str) -> str:
     out, i = [], 0
     while i < len(line):
@@ -228,6 +238,10 @@ def chord_line_html(line: str) -> str:
             if position:
                 i = position.end()
             out.append(chord_html(t, position.group(1) if position else ""))
+        elif is_split(t):
+            out.append(ARROW.join(chord_html(part) for part in t.split("_")))
+        elif t in ("->", "→"):
+            out.append(ARROW)
         elif t.isspace():
             out.append(t)
         elif t not in "[]":
