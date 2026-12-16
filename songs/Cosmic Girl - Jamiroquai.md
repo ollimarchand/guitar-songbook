@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Cosmic Girl
 *Jamiroquai*
+Key: E · Original key: E
 
 ## Verse
 Em7 | F#m7 | B7#5 (repeat)

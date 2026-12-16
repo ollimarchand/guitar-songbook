@@ -5,6 +5,7 @@ date: 2026-12-16
 ---
 # What You Won't Do for Love
 *Bobby Caldwell*
+Key: Bm · Original key: F#m
 
 ```chords
 D/A: 557775

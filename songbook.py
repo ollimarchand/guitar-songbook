@@ -33,6 +33,7 @@ BOOK = "_Songbook"
 
 PAGE_W, PAGE_H = 210, 297        # paper size in mm (A4)
 MARGIN_V, MARGIN_H = 11, 12      # page margins in mm
+BLEED = 4
 FONT_MIN, FONT_MAX = 7.5, 13.0   # range the auto-fit may choose from, in pt
 AUTHOR = "Oliver Marchand"       # printed small on every sheet; "author:" in a song overrides it
 
@@ -50,6 +51,39 @@ FILLER_RE = re.compile(r"\d+x|x\d+|repeat|rpt|%|-+|–|—|→|->|…|\.{3}|/+|\
 SEPARATORS = r"\s|,()\[\]:"
 TOKEN_RE = re.compile(rf"\s+|->|→|(?:(?!->)[^{SEPARATORS}→])+|.")
 POSITION_RE = re.compile(r"\(([IVX]+)\)")      # fret position right after a chord: Bm(VII)
+
+
+SEMITONE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+DEGREES = ["I", "♭II", "II", "♭III", "III", "IV", "♭V", "V", "♭VI", "VI", "♭VII", "VII"]
+ROOT_RE = re.compile(r"([A-G])([#b♯♭]?)(.*)")
+
+
+def pitch(letter: str, accidental: str) -> int:
+    return (SEMITONE[letter] + {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(accidental, 0)) % 12
+
+
+def key_root(key: str) -> int | None:
+    """The tonic of "Bm", "F# minor" or "Eb" as a pitch number; None if it is not a key."""
+    m = ROOT_RE.match(key.strip())
+    return pitch(m.group(1), m.group(2)) if m else None
+
+
+def degree(chord: str, tonic: int) -> str:
+    """The function of a chord in a key: Bm7 in B minor is i, A7 is ♭VII, E7 in A is V.
+
+    Degrees count from the tonic of the key, major or minor alike. Minor and diminished chords
+    are written in lower case, diminished ones with °; sevenths and other extensions are left
+    out, as the chord name above already shows them."""
+    m = ROOT_RE.fullmatch(chord.rstrip("*").split("/")[0])
+    if not m or not CHORD_RE.fullmatch(chord):
+        return ""
+    rest = m.group(3)
+    numeral = DEGREES[(pitch(m.group(1), m.group(2)) - tonic) % 12]
+    if re.match(r"dim|°", rest):
+        return numeral.lower() + "°"
+    if re.match(r"ø|m7b5|m7♭5|min7b5", rest):
+        return numeral.lower() + "ø"
+    return numeral.lower() if re.match(r"m(?!aj)|min", rest) else numeral
 
 
 def is_chord(token: str) -> bool:
@@ -102,12 +136,17 @@ class Song:
     lyrics: float = 100.0              # lyric size in percent of the sheet's font size
     meta: list[str] = field(default_factory=list)
     columns: int = 2
+    degrees: bool = False              # print I, IV, V ... under the chords of chord lines
+    fill: str = "balance"              # "first": fill the left column before starting the next
     size: float | None = None          # fixed font size; None = fit to the page
     min: float = FONT_MIN
     max: float = FONT_MAX
+    play: dict[str, int] = field(default_factory=dict)   # playing symbols from the ```play block, in order
     blocks: list[tuple] = field(default_factory=list)
 
 
+PLAY_BLOCKS = (["play"], ["playing"], ["legend"], ["dynamics"])
+PLAY_RE = re.compile(r"([^\[\]\s:]{1,6})\s*:\s*(\S.*)")     # "M: muted, percussive"
 ITALIC_LINE_RE = re.compile(r"\*(?!\*)(.+?)(?<!\*)\*|_(.+)_")
 META_RE = re.compile(r"[^\W\d_][\w ./-]{0,20}:\s*\S")
 
@@ -131,6 +170,10 @@ def parse(text: str) -> Song:
                 key, value = key.strip().lower(), value.strip()
                 if key in ("title", "artist", "author", "version", "date") and value:
                     setattr(song, key, value)
+                elif key == "degrees":
+                    song.degrees = value.lower() in ("yes", "on", "true", "1")
+                elif key == "fill":
+                    song.fill = "first" if value.lower() in ("first", "left", "auto") else "balance"
                 elif key == "columns" and value.isdigit():
                     song.columns = max(1, min(4, int(value)))
                 elif key in ("size", "min", "max", "lyrics", "chords"):
@@ -140,14 +183,31 @@ def parse(text: str) -> Song:
                         pass
             lines = lines[end + 1:]
 
-    stanza: list[tuple[str, str]] = []
+    # Playing symbols such as M, P, S are defined once, in a ```play block, and looked up before
+    # anything else so that [M] works wherever the block stands.
+    fence = False
+    for line in lines:
+        s = line.strip()
+        if s.startswith("```"):
+            fence = not fence and s[3:].lower().split()[:1] in PLAY_BLOCKS and "play"
+        elif fence == "play" and (m := PLAY_RE.fullmatch(s)):
+            song.play.setdefault(m.group(1), len(song.play))
+
+    stanza: list[tuple] = []
     in_header = has_title = False
+    span = ""           # the playing symbol that applies to the lines being read
+    opened = False      # its badge has not been drawn yet
 
     def flush() -> None:
         nonlocal stanza
         if stanza:
             song.blocks.append(("stanza", stanza))
             stanza = []
+
+    def add(kind: str, text: str) -> None:
+        nonlocal opened
+        stanza.append((kind, text, span, opened))
+        opened = False
 
     i = 0
     while i < len(lines):
@@ -170,7 +230,10 @@ def parse(text: str) -> Song:
                 body.append(lines[i].rstrip())
                 i += 1
             i += 1
-            if info[:1] in (["chords"], ["chord"]):
+            if info[:1] in PLAY_BLOCKS:
+                rows = [m.groups() for ln in body if (m := PLAY_RE.fullmatch(ln.strip()))]
+                song.blocks.append(("legend", rows, "narrow" not in info))
+            elif info[:1] in (["chords"], ["chord"]):
                 song.blocks.append(("diagrams", [ln.strip() for ln in body if ln.strip()], "narrow" not in info))
             else:
                 song.blocks.append(("pre", "\n".join(body), "wide" in info))
@@ -184,17 +247,25 @@ def parse(text: str) -> Song:
             if len(m.group(1)) == 1 and not has_title:      # only the first "# ..." line is the title
                 song.title, has_title, in_header = m.group(2).strip(), True, True
             else:
-                song.blocks.append(("head", m.group(2).strip(), max(2, len(m.group(1)))))
+                name, marks = m.group(2).strip(), []
+                while (b := re.search(r"\s*\[([^\[\]\s]+)\]$", name)) and b.group(1) in song.play:
+                    marks.insert(0, b.group(1))             # "## Verse 2 [M]": badges on the heading
+                    name = name[:b.start()]
+                span = ""                                   # a span ends with its section
+                song.blocks.append(("head", name or m.group(2).strip(), max(2, len(m.group(1))), marks if name else []))
+        elif (m := re.fullmatch(r"\[([^\[\]\s]+)\]", s)) and (m.group(1) == "/" or m.group(1) in song.play):
+            span = "" if m.group(1) == "/" else m.group(1)  # "[S]" alone: a span starts; "[/]": it ends
+            opened = bool(span)
         elif s.startswith(">"):
-            stanza.append(("note", s.lstrip("> ")))
+            add("note", s.lstrip("> "))
         elif s.startswith("\\"):
-            stanza.append(("lyric", s[1:]))
+            add("lyric", s[1:])
         elif is_chord_line(s):
-            stanza.append(("chords", lines[i - 1].rstrip()))
+            add("chords", lines[i - 1].rstrip())
         elif m := ITALIC_LINE_RE.fullmatch(s):
-            stanza.append(("note", m.group(1) or m.group(2)))
+            add("note", m.group(1) or m.group(2))
         else:
-            stanza.append(("lyric", s))
+            add("lyric", s)
     flush()
     return song
 
@@ -215,17 +286,22 @@ def fmt(s: str) -> str:
     return re.sub(r"`(.+?)`", r"<code>\1</code>", s)
 
 
-def chord_html(chord: str, position: str = "") -> str:
-    """A chord name; a fret position such as the VII of Bm(VII) is set small and raised."""
+def chord_html(chord: str, position: str = "", tonic: int | None = None) -> str:
+    """A chord name; a fret position such as the VII of Bm(VII) is set small and raised.
+
+    With a tonic, the chord's degree in that key is set small underneath."""
     if m := re.fullmatch(r"(.+?)\(([IVX]+)\)", chord):
         chord, position = m.group(1), m.group(2)
-    return f"<b>{esc(chord)}{f'<sup>{position}</sup>' if position else ''}</b>"
+    name = f"{esc(chord)}{f'<sup>{position}</sup>' if position else ''}"
+    if tonic is not None and (d := degree(chord, tonic)):
+        return f'<b class="st">{name}<i>{esc(d)}</i></b>'
+    return f"<b>{name}</b>"
 
 
 ARROW = '<span class="to">→</span>'       # B->E or B_E: straight on to the next chord
 
 
-def chord_line_html(line: str) -> str:
+def chord_line_html(line: str, tonic: int | None = None) -> str:
     out, i = [], 0
     while i < len(line):
         if line.startswith("||", i):                # double bar line, drawn rather than typed
@@ -238,9 +314,9 @@ def chord_line_html(line: str) -> str:
             position = POSITION_RE.match(line, i)
             if position:
                 i = position.end()
-            out.append(chord_html(t, position.group(1) if position else ""))
+            out.append(chord_html(t, position.group(1) if position else "", tonic))
         elif is_split(t):
-            out.append(ARROW.join(chord_html(part) for part in t.split("_")))
+            out.append(ARROW.join(chord_html(part, tonic=tonic) for part in t.split("_")))
         elif t in ("->", "→"):
             out.append(ARROW)
         elif t.isspace():
@@ -269,7 +345,7 @@ def lyric_line_html(line: str) -> str:
     return "".join(out)
 
 
-def diagram_html(spec: str) -> str:
+def diagram_html(spec: str, tonic: int | None = None) -> str:
     name, _, rest = spec.replace(":", " ", 1).strip().partition(" ")
     frets = parse_frets(rest)
     if frets is None:
@@ -299,22 +375,39 @@ def diagram_html(spec: str) -> str:
         p.append(f'<text x="{x0 + 5 * dx + 6}" y="{y0 + dy * 0.5 + 2.8}" font-size="8" '
                  f'fill="currentColor" stroke="none">{base}fr</text>')
     p.append("</svg>")
-    return f"<figure><figcaption>{chord_html(name)}</figcaption>{''.join(p)}</figure>"
+    below = degree(re.sub(r"\([IVX]+\)$", "", name), tonic) if tonic is not None else ""
+    return (f"<figure><figcaption>{chord_html(name)}</figcaption>{''.join(p)}"
+            + (f'<i class="deg">{esc(below)}</i>' if below else "") + "</figure>")
 
 
-def block_html(block: tuple) -> str:
+def badge_html(symbol: str, play: dict[str, int]) -> str:
+    """A playing symbol in its colour; the colours k1 to k6 are set in theme.css."""
+    return f'<span class="pb k{play.get(symbol, 0) % 6 + 1}">{esc(symbol)}</span>'
+
+
+def block_html(block: tuple, play: dict[str, int], tonic: int | None = None) -> str:
     kind = block[0]
     if kind == "stanza":
-        render = {"chords": chord_line_html, "note": fmt, "lyric": lyric_line_html}
+        render = {"chords": lambda text: chord_line_html(text, tonic), "note": fmt, "lyric": lyric_line_html}
         css = {"chords": "l c", "note": "l n", "lyric": "l"}
-        return '<p class="stanza">' + "".join(
-            f'<span class="{css[k]}">{render[k](text)}</span>' for k, text in block[1]) + "</p>"
+        out, current = [], ""
+        for k, text, span, opened in block[1]:
+            if span != current or opened:               # lines of one span share a bar in the margin
+                out.append("</span>" if current else "")
+                if span:
+                    out.append(f'<span class="sp k{play[span] % 6 + 1}">' + (badge_html(span, play) if opened else ""))
+                current = span
+            out.append(f'<span class="{css[k]}">{render[k](text)}</span>')
+        return '<p class="stanza">' + "".join(out) + ("</span>" if current else "") + "</p>"
+    if kind == "legend":
+        return '<div class="legend">' + "".join(
+            f"<span>{badge_html(symbol, play)}{fmt(text)}</span>" for symbol, text in block[1]) + "</div>"
     if kind == "pre":
         return f"<pre>{esc(block[1])}</pre>"
-    return '<div class="diagrams">' + "".join(diagram_html(s) for s in block[1]) + "</div>"
+    return '<div class="diagrams">' + "".join(diagram_html(s, tonic) for s in block[1]) + "</div>"
 
 
-def body_html(blocks: list[tuple]) -> str:
+def body_html(blocks: list[tuple], play: dict[str, int], tonic: int | None = None) -> str:
     out: list[str] = []
     head = ""          # a heading waiting to be glued to the block after it
     newcol = False     # a column break waiting for the next block
@@ -333,15 +426,20 @@ def body_html(blocks: list[tuple]) -> str:
             if head:
                 unit(head, " solo")
             level = min(block[2], 3)
-            head = f"<h{level}>{fmt(block[1])}</h{level}>"
+            head = f"<h{level}>{fmt(block[1])}{''.join(badge_html(x, play) for x in block[3])}</h{level}>"
         else:
-            unit(head + block_html(block), " wide" if block[0] in ("pre", "diagrams") and block[2] else "")
+            unit(head + block_html(block, play, tonic), " wide" if block[0] in ("pre", "diagrams", "legend") and block[2] else "")
     if head:
         unit(head, " solo")
     return "".join(out)
 
 
 def sheet_html(song: Song, size: float | None = None, max_pt: float | None = None) -> str:
+    tonic = None
+    if song.degrees:            # counted from "Shapes: D" (capo songs) if given, else from "Key: Bm"
+        info = {k.strip().lower(): v.strip() for m in song.meta for part in m.split("·")
+                for k, sep, v in [part.partition(":")] if sep}
+        tonic = key_root(info.get("shapes") or info.get("key") or "")
     attrs = f'data-min="{song.min}" data-max="{max_pt or song.max}"'
     if size or song.size:
         attrs += f' data-size="{size or song.size}"'
@@ -352,14 +450,17 @@ def sheet_html(song: Song, size: float | None = None, max_pt: float | None = Non
              + (f'<div class="credit">{esc(credit)}</div>' if credit else "") + "</div>")
     if song.meta:
         head += '<div class="meta">' + " · ".join(fmt(m) for m in song.meta) + "</div>"
-    return (f'<article class="sheet" {attrs} style="--cols:{song.columns};--lyrics:{song.lyrics / 100:.3f};--chords:{song.chords / 100:.3f}"><div class="fit">'
-            f'<header>{head}</header><div class="cols">{body_html(song.blocks)}</div></div></article>')
+    return (f'<article class="sheet{" fillfirst" if song.fill == "first" else ""}" {attrs} style="--cols:{song.columns};--lyrics:{song.lyrics / 100:.3f};--chords:{song.chords / 100:.3f}"><div class="fit">'
+            f'<header>{head}</header><div class="cols">{body_html(song.blocks, song.play, tonic)}</div></div></article>')
 
 
 PAGE_CSS = f"""
-@page {{ size: {PAGE_W}mm {PAGE_H}mm; margin: {MARGIN_V}mm {MARGIN_H}mm; }}
+/* {BLEED} mm of the side margin belong to the sheet itself: print cuts off whatever reaches into
+   the page margin, and the bar of a playing span hangs just left of the text. */
+@page {{ size: {PAGE_W}mm {PAGE_H}mm; margin: {MARGIN_V}mm {MARGIN_H - BLEED}mm; }}
+.fit {{ padding: 0 {BLEED}mm; }}
 @media screen {{
-  .sheet {{ width: {PAGE_W}mm; min-height: {PAGE_H}mm; padding: {MARGIN_V}mm {MARGIN_H}mm; margin: 6mm auto;
+  .sheet {{ width: {PAGE_W}mm; min-height: {PAGE_H}mm; padding: {MARGIN_V}mm {MARGIN_H - BLEED}mm; margin: 6mm auto;
            background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.3); }}
 }}
 @media print {{
@@ -375,7 +476,16 @@ FIT_JS = f"""
   const avail = {PAGE_H - 2 * MARGIN_V} * 96 / 25.4 * 0.985;
   for (const sheet of document.querySelectorAll('.sheet')) {{
     const box = sheet.firstElementChild;
-    const fits = pt => {{ sheet.style.fontSize = pt + 'pt'; return box.getBoundingClientRect().height <= avail; }};
+    const cols = sheet.querySelector('.cols'), first = sheet.classList.contains('fillfirst');
+    const fits = pt => {{
+      sheet.style.fontSize = pt + 'pt';
+      if (!first) return box.getBoundingClientRect().height <= avail;
+      // "fill: first": the columns get all the height left on the page; text that needs more
+      // of it spills into extra columns on the right, which is how a misfit shows.
+      const room = avail - (cols.getBoundingClientRect().top - box.getBoundingClientRect().top);
+      cols.style.height = Math.max(room, 0) + 'px';
+      return room > 0 && cols.scrollWidth <= cols.clientWidth + 1;
+    }};
     let size = parseFloat(sheet.dataset.size);
     if (!size) {{
       let lo = +sheet.dataset.min, hi = +sheet.dataset.max;

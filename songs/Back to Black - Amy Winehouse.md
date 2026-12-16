@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Back to Black
 *Amy Winehouse*
+Key: Gm · Original key: Dm
 
 ## Verse 1
 Gm  Cm  Eb  D

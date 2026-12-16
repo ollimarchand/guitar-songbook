@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Slow Dancing in a Burning Room
 *John Mayer*
+Key: C#m · Original key: C#m
 
 ## Verse 1
 C#m7 | Aadd9| E

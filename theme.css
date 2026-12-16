@@ -39,8 +39,11 @@ h1 { margin: 0; font-size: 1.75em; font-weight: 800; line-height: 1.15; letter-s
 .meta { flex-basis: 100%; margin-top: 0.15em; font-size: 0.85em; color: var(--muted); }
 
 /* Columns */
-.cols { column-count: var(--cols, 2); column-gap: var(--gap); }
-.u { break-inside: avoid; }
+/* Each block keeps a narrow strip free on its left for the bar of a playing span; .cols moves
+   left by the same amount so the text still lines up with the title. */
+.cols { column-count: var(--cols, 2); column-gap: calc(var(--gap) - 0.7em); margin-left: -0.7em; }
+.fillfirst .cols { column-fill: auto; }      /* set per song with fill: first */
+.u { break-inside: avoid; padding-left: 0.7em; }
 .u.newcol { break-before: column; }
 .u.wide { column-span: all; }
 
@@ -92,3 +95,41 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .diagrams figure { margin: 0; text-align: center; }
 .diagrams figcaption { color: var(--chord); font-size: 0.9em; font-weight: 700; }
 .diagrams svg { display: block; height: 4.6em; }
+
+/* Playing symbols: defined per song in a ```play block, e.g. "M: muted".
+   The colours follow the order of that block. */
+.k1 { --k: #6b7280; } .k2 { --k: #0d9488; } .k3 { --k: #d97706; }
+.k4 { --k: #7c3aed; } .k5 { --k: #e11d48; } .k6 { --k: #16a34a; }
+.pb {                            /* the badge */
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.45em;
+  border-radius: 1em;
+  background: var(--k);
+  color: #fff;
+  font-size: 0.66em;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-indent: 0;
+  text-transform: none;
+}
+h2 .pb, h3 .pb { margin-left: 0.6em; font-size: 0.82em; vertical-align: 0.05em; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.2em 1.4em; margin: -0.25em 0 0.95em; color: var(--muted); font-size: 0.8em; }
+.legend .pb { margin-right: 0.45em; font-size: 0.82em; vertical-align: 0.08em; }
+.sp {                            /* a span of lines: bar in the margin, badge at the right */
+  display: block;
+  position: relative;
+  margin-left: -0.6em;
+  padding-left: 0.43em;
+  border-left: 0.17em solid var(--k);
+}
+.sp > .pb { position: absolute; right: 0; top: 0.3em; }
+.sp > .pb + .l { padding-right: 2.4em; }           /* the first line makes room for the badge */
+
+/* Chord degrees under the chords of a chord line; set per song with degrees: yes */
+.st { display: inline-block; vertical-align: top; text-align: center; text-indent: 0; white-space: nowrap; }
+.st > i { display: block; margin-top: -0.15em; color: #b45309; font-size: 0.62em; font-style: normal; font-weight: 600; line-height: 1.25; }
+.diagrams .deg { display: block; color: #b45309; font-size: 0.72em; font-style: normal; font-weight: 600; line-height: 1.2; }

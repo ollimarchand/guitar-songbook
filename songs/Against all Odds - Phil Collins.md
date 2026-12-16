@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Against all Odds
 *Phil Collins*
+Key: C · Original key: Db
 
 ## Verse 1 & 2
 Am7 Bm C Dm7 F Am Dm F Gsus4 G

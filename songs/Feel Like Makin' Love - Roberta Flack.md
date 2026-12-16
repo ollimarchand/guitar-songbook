@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Feel Like Makin' Love
 *Roberta Flack*
+Original key: Eb
 
 ## Verse 1
 Strollin′ in the park,

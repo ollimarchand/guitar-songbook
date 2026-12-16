@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Lovely Day
 *Bill Withers*
+Original key: E
 
 ## Verse 1
 When I wake up in the morning, love

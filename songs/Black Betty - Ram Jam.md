@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Black Betty
 *Ram Jam*
+Key: Bm · Original key: Bm
 
 ## Verse 1
 Bm A7 Gmaj7 F#7

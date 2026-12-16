@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # I Will Survive
 *Gloria Gaynor*
+Key: Am · Original key: Am
 
 ## Verse 1
 Am7 | Dm7 | G7 | Cmaj7

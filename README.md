@@ -36,6 +36,28 @@ Copy `songs/_Template.md`, rename it, and edit. Its PDF shows what each piece lo
 | `*picking, let ring*` | a playing note, grey and italic |
 | `---` | start the next column here |
 
+### Playing symbols
+
+To say how a section or passage is played, define your own short symbols once per song,
+in a block under the chord diagrams. They print as a legend with one colour each:
+
+````
+```play
+M: muted, percussive
+P: fingerpicking
+S: full strum, loud
+```
+````
+
+| You type | You get |
+| --- | --- |
+| `## Verse 2 [M]` | the badge beside the heading: the whole section is played that way |
+| `[S]` alone on a line | the lines after it get a coloured bar on the left and the badge on the right |
+| `[/]` alone on a line | the bar stops here; without it, it stops at the next heading |
+
+The marker lines take no room on the page. Only symbols from the `play` block count, so
+`[Am]` in a lyric line is still a chord. The colours are `.k1` to `.k6` in `theme.css`.
+
 Tabs go between two lines of three backticks. Write ` ```tab wide ` on the first line
 to let a long tab run across the full page width.
 
@@ -65,7 +87,12 @@ the second for added sections or chords, the third for small fixes. The name com
 
 `lyrics: 90` prints the lyric lines at 90 % of the sheet's size, leaving chords and section
 names as they are. Use it when many lines wrap by just a word. `chords: 85` does the same for
-the chord lines.
+the chord lines. `fill: first` fills the left column to the bottom of the
+page before starting the next one; without it the columns are balanced to the same height.
+
+`degrees: yes` prints the function of each chord (I, IV, V ...) small under the chords of every
+chord line and under each chord diagram. It is worked out from the `Key:` line; for a capo song add the key of the shapes
+you play, e.g. `Key: E · Shapes: D · Capo: 2nd fret`.
 
 `columns` is 1 to 4 (default 2). `size` fixes the font size in points instead of fitting
 it to the page; `min` and `max` change the range the fitting may use (default 7.5 to 13).

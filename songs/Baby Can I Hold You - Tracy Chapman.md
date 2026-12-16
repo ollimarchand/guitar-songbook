@@ -5,6 +5,7 @@ version: 0.2.0
 ---
 # Baby Can I Hold You
 *Tracy Chapman*
+Key: E · Original key: D · Capo: 2nd fret
 
 ```chords
 D: xx0232

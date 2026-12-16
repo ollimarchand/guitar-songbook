@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Ain’t Nobody
 *Chaka Khan*
+Key: Em · Original key: Ebm
 
 ## Verse 1
 Em D Em D, C D C D

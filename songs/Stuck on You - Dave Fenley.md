@@ -4,6 +4,7 @@ date: 2026-12-16
 ---
 # Stuck on You
 *Dave Fenley*
+Key: E · Original key: F
 
 ## Verses
 E G#m A B A
