@@ -98,6 +98,7 @@ class Song:
     author: str = AUTHOR
     version: str = ""
     date: str = ""
+    chords: float = 100.0              # chord-line size in percent of the sheet's font size
     lyrics: float = 100.0              # lyric size in percent of the sheet's font size
     meta: list[str] = field(default_factory=list)
     columns: int = 2
@@ -132,7 +133,7 @@ def parse(text: str) -> Song:
                     setattr(song, key, value)
                 elif key == "columns" and value.isdigit():
                     song.columns = max(1, min(4, int(value)))
-                elif key in ("size", "min", "max", "lyrics"):
+                elif key in ("size", "min", "max", "lyrics", "chords"):
                     try:
                         setattr(song, key, float(value))
                     except ValueError:
@@ -351,7 +352,7 @@ def sheet_html(song: Song, size: float | None = None, max_pt: float | None = Non
              + (f'<div class="credit">{esc(credit)}</div>' if credit else "") + "</div>")
     if song.meta:
         head += '<div class="meta">' + " · ".join(fmt(m) for m in song.meta) + "</div>"
-    return (f'<article class="sheet" {attrs} style="--cols:{song.columns};--lyrics:{song.lyrics / 100:.3f}"><div class="fit">'
+    return (f'<article class="sheet" {attrs} style="--cols:{song.columns};--lyrics:{song.lyrics / 100:.3f};--chords:{song.chords / 100:.3f}"><div class="fit">'
             f'<header>{head}</header><div class="cols">{body_html(song.blocks)}</div></div></article>')
 
 

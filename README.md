@@ -64,7 +64,8 @@ the second for added sections or chords, the third for small fixes. The name com
 `AUTHOR` at the top of `songbook.py`; `author:` in a song overrides it.
 
 `lyrics: 90` prints the lyric lines at 90 % of the sheet's size, leaving chords and section
-names as they are. Use it when many lines wrap by just a word.
+names as they are. Use it when many lines wrap by just a word. `chords: 85` does the same for
+the chord lines.
 
 `columns` is 1 to 4 (default 2). `size` fixes the font size in points instead of fitting
 it to the page; `min` and `max` change the range the fitting may use (default 7.5 to 13).

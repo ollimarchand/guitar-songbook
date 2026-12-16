@@ -53,7 +53,7 @@ h3 { color: var(--muted); }
 .stanza { margin: 0 0 0.85em; }
 .l { display: block; padding-left: 1.1em; text-indent: -1.1em; }   /* wrapped lines hang in */
 .l:not(.c):not(.n) { font-size: calc(var(--lyrics, 1) * 1em); }   /* set per song with lyrics: 90 */
-.l.c { color: var(--chord); font-weight: 700; white-space: pre-wrap; }
+.l.c { font-size: calc(var(--chords, 1) * 1em); color: var(--chord); font-weight: 700; white-space: pre-wrap; }
 .l.c b { font-weight: 700; }
 .l.c .x { color: var(--muted); font-weight: 400; }
 .dbar {                          /* "||" in a chord line */
