@@ -267,6 +267,20 @@ def parse(text: str) -> Song:
         else:
             add("lyric", s)
     flush()
+    recap, name = [], ""
+    for block in song.blocks:           # **bold** words in lyrics, collected per section for the recap
+        if block[0] == "head":
+            name = block[1]
+            if block[3:] or name:
+                recap.append((name, []))
+        elif block[0] == "stanza" and recap:
+            for kind, text, *_ in block[1]:
+                if kind == "lyric":
+                    recap[-1][1].extend(re.findall(r"\*\*(.+?)\*\*", text))
+    recap = [(n, w) for n, w in recap if w]
+    if recap:
+        song.blocks.append(("head", "Memory order", 2, []))
+        song.blocks.append(("recap", recap))
     return song
 
 
@@ -399,6 +413,9 @@ def block_html(block: tuple, play: dict[str, int], tonic: int | None = None) -> 
                 current = span
             out.append(f'<span class="{css[k]}">{render[k](text)}</span>')
         return '<p class="stanza">' + "".join(out) + ("</span>" if current else "") + "</p>"
+    if kind == "recap":
+        return '<div class="recap">' + "".join(
+            f"<div><span>{esc(n)}</span>{' · '.join(f'<b>{esc(w)}</b>' for w in ws)}</div>" for n, ws in block[1]) + "</div>"
     if kind == "legend":
         return '<div class="legend">' + "".join(
             f"<span>{badge_html(symbol, play)}{fmt(text)}</span>" for symbol, text in block[1]) + "</div>"

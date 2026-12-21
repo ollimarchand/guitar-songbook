@@ -33,8 +33,15 @@ Copy `songs/_Template.md`, rename it, and edit. Its PDF shows what each piece lo
 | `Bm(VII)` | the fret position, small and raised: the Bm shape at the 7th fret |
 | `B->E` | B→E with a tight arrow: two chords played quickly one after the other |
 | `The [Am]chord sits [C]here` | chords above the words |
+| `**friends**` | a bold word in a lyric line; the bold words are repeated at the end (see below) |
 | `*picking, let ring*` | a playing note, grey and italic |
 | `---` | start the next column here |
+
+### Memory order
+
+Make one key word per verse or chorus bold. At the end of the sheet a "Memory order" list
+repeats each section's bold words in song order, as a quick way to learn the sequence of the lyrics.
+Sections without bold words are left out.
 
 ### Playing symbols
 
